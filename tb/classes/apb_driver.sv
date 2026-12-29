@@ -2,7 +2,7 @@
 `define apb_driver
 
 // Define master clocking block
-`define vintf apb_interface_h.master_cb
+
 
 class apb_driver extends uvm_driver#(apb_transaction);
 
@@ -34,79 +34,36 @@ end
 apb_transaction_h=apb_transaction::type_id::create("apb_transaction_h");
 endfunction
 
-//run phase
+// Drive one APB setup cycle followed by an access phase.
 task run_phase(uvm_phase phase);
-super.run_phase(phase);
-reset_logic();
-forever begin
-seq_item_port.get_next_item(apb_transaction_h);
-driver_logic();
-seq_item_port.item_done();
-end
-endtask
-
-//reset logic
-task reset_logic();
-do begin
-$display("inside reset logic");
-apb_interface_h.psel      <=1'b0;
-apb_interface_h.penable   <=1'b0;
-apb_interface_h.pwrite    <=1'b0;
-apb_interface_h.paddr     <=1'b0;
-apb_interface_h.pwdata    <=1'b0;
-@(`vintf);
-end
-while(apb_interface_h.presetn==1'b0 || apb_interface_h.presetn ==1'bx ||apb_interface_h.presetn==1'bz);
-
-endtask
-
-//driver logic
-task driver_logic();
-`uvm_info("DRIVER",$sformatf("   |pwrite=%0d |paddr=%0d |prdata=%0d | pwdata=%0d | pready=%0d |  pslverr=%0d",apb_transaction_h.pwrite,apb_transaction_h.paddr,apb_transaction_h.prdata,apb_transaction_h.pwdata,apb_transaction_h.pready,apb_transaction_h.pslverr),UVM_LOW)
-//setup phase
-`vintf.psel <=1'b1;
-if(apb_transaction_h.pwrite)begin
-`vintf.pwrite  <= apb_transaction_h.pwrite;
-`vintf.paddr   <= apb_transaction_h.paddr;
-`vintf.pwdata  <= apb_transaction_h.pwdata;
-end
-else begin
-`vintf.pwrite  <= apb_transaction_h.pwrite;
-`vintf.paddr   <= apb_transaction_h.paddr;
-end
-@(`vintf);
-if(!apb_interface_h.presetn==1 || $isunknown(apb_interface_h.presetn))begin
-reset_logic();
-end
-else begin
-`vintf.penable <= 1'b1;
-@(`vintf);
-end
-
-//access state
-while(! apb_interface_h.pready)begin
-if(!apb_interface_h.presetn==1 || $isunknown(apb_interface_h.presetn))begin
-reset_logic();
-end
-else begin
-if(wait_count <=5)begin
-wait_count++;
-end
-end
-@(`vintf);
-end
-wait_count=0;
-// $display($time,"after while loop");
-if(!apb_interface_h.presetn || $isunknown(apb_interface_h.presetn))begin
-reset_logic();
-end
-else begin
-`vintf.psel <=1'b0;
-`vintf.penable <=1'b0;
-@(`vintf);
-end
+  super.run_phase(phase);
+  wait (apb_interface_h.presetn === 1'b1);
+  @(apb_interface_h.master_cb);
+  apb_interface_h.master_cb.psel <= 0;
+  apb_interface_h.master_cb.penable <= 0;
+  apb_interface_h.master_cb.pwrite <= 0;
+  apb_interface_h.master_cb.paddr <= 0;
+  apb_interface_h.master_cb.pwdata <= 0;
+  forever begin
+    seq_item_port.get_next_item(apb_transaction_h);
+    @(apb_interface_h.master_cb);
+    apb_interface_h.master_cb.psel <= 1;
+    apb_interface_h.master_cb.penable <= 0;
+    apb_interface_h.master_cb.pwrite <= apb_transaction_h.pwrite;
+    apb_interface_h.master_cb.paddr <= apb_transaction_h.paddr;
+    apb_interface_h.master_cb.pwdata <= apb_transaction_h.pwdata;
+    @(apb_interface_h.master_cb);
+    apb_interface_h.master_cb.penable <= 1;
+    do begin
+      @(apb_interface_h.master_cb);
+      if (apb_interface_h.master_cb.presetn !== 1'b1)
+        `uvm_fatal("DRIVER", "Reset asserted during an APB transfer")
+    end while (apb_interface_h.master_cb.pready !== 1'b1);
+    apb_interface_h.master_cb.psel <= 0;
+    apb_interface_h.master_cb.penable <= 0;
+    seq_item_port.item_done();
+  end
 endtask
 
 endclass
-
 `endif

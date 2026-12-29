@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 module apb_top;
   import uvm_pkg::*;
   import apb_uvm_pkg::*;
@@ -10,6 +11,7 @@ module apb_top;
   initial begin
     intf.presetn = 0;
     repeat (2) @(posedge clk);
+    @(negedge clk);
     intf.presetn = 1;
   end
 

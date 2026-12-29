@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 `ifndef apb_interface
 `define apb_interface
 
@@ -38,8 +39,8 @@ logic                      pslverr;
 
 //CLOCKING BLOCK FOR SYNCRONIZATION
 clocking master_cb @(posedge pclk);
-default input #2 output #3;
-output presetn;
+default input #1step output #0;
+input  presetn;
 output psel;
 output penable;
 output pwrite;
@@ -51,7 +52,7 @@ input  pslverr;
 input  pready;
 endclocking : master_cb
 clocking monitor_cb @(posedge pclk);
-default input #2 output #3;
+default input #1step output #0;
 input presetn;
 input psel;
 input penable;
@@ -83,39 +84,21 @@ output  pready
 
 
 
-/********************* ASERTION ***************************/
-
-
-property  apb_protocal_validation;
-@(posedge pclk)
-disable iff(!presetn)
-$rose(psel) ##1 penable |=> ##[0:5]pready;
-
+// Check setup-to-access sequencing and stable controls during wait states.
+property setup_to_access;
+  @(posedge pclk) disable iff (!presetn)
+  (psel && !penable) |=> (psel && penable && $stable(paddr) &&
+    $stable(pwrite) && (!$past(pwrite) || $stable(pwdata)));
 endproperty
+a_setup: assert property (setup_to_access);
 
-apb_label:assert property(apb_protocal_validation);
-
-property p1;
-@(posedge pclk)
-disable iff(!presetn)
-(psel && !pready) |=> $stable(paddr);
+property stable_during_wait;
+  @(posedge pclk) disable iff (!presetn)
+  (psel && penable && !pready) |=> (psel && penable && $stable(paddr) &&
+    $stable(pwrite) && (!$past(pwrite) || $stable(pwdata)));
 endproperty
-a1: assert property(p1);
+a_wait: assert property (stable_during_wait);
 
-property p2;
-@(posedge pclk)
-disable iff(!presetn)
-(psel && !pready) |=> $stable(pwrite);
-endproperty
-
-a2: assert property(p2);
-
-property p3;
-@(posedge pclk)
-disable iff(!presetn)
-(psel && !pready) |=> $stable(pwdata);
-endproperty
-a3:assert property(p3);
-
+a_select: assert property (@(posedge pclk) disable iff (!presetn) penable |-> psel);
 endinterface
 `endif

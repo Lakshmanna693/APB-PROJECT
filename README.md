@@ -10,6 +10,10 @@ SystemVerilog APB slave and UVM verification environment.
 - Write, read, mixed read/write and slave-error test classes
 - Interface protocol assertions
 
+## Address map
+
+The model uses addresses 0 through 256 as direct indices. Addresses 0, 4, 8 and 12 select the control, timer 0, timer 1 and status registers. Other valid addresses select memory. Addresses above 256 or matching the configured error address return PSLVERR. Control and status writes retain their low 4 and 2 bits respectively.
+
 ## Requirements
 
 Use a SystemVerilog simulator with UVM support. For Questa, set `UVM_HOME` to the UVM source directory and run from the repository root.
@@ -39,6 +43,6 @@ docs/requirements.md           Project notes
 docs/images/apb-waveform.png   APB waveform capture
 ```
 
-## Waveform capture
+## Reference waveform
 
-![APB simulation waveform](docs/images/apb-waveform.png)
+![Original APB reference waveform](docs/images/apb-waveform.png)

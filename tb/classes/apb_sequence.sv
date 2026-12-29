@@ -29,28 +29,37 @@ repeat(count)begin
 if(pwrite && !error && !read_write)begin
 start_item(apb_transaction_h);
 $display($time,"Randomizing with write operation");
-apb_transaction_h.randomize() with {apb_transaction_h.pwrite==1;};
+if (!apb_transaction_h.randomize() with {pwrite == 1;})
+  `uvm_fatal("SEQ", "Write randomization failed")
 apb_transaction_h.display("SEQUENCE");
 finish_item(apb_transaction_h);
 end
 else if(!pwrite && !error && !read_write)begin
 start_item(apb_transaction_h);
 $display($time,"Randomizing with read operation");
-apb_transaction_h.randomize() with {apb_transaction_h.pwrite==0;};
+if (!apb_transaction_h.randomize() with {pwrite == 0;})
+  `uvm_fatal("SEQ", "Read randomization failed")
 apb_transaction_h.display("SEQUENCE");
 finish_item(apb_transaction_h);
 end
 else if(!pwrite && !error && read_write)begin
 start_item(apb_transaction_h);
-$display($time,"Randomizing with write and read  operation");
-apb_transaction_h.randomize();
+$display($time,"Randomizing with write and read operation");
+if (!apb_transaction_h.randomize() with {pwrite == 1;})
+  `uvm_fatal("SEQ", "Write randomization failed")
 apb_transaction_h.display("SEQUENCE");
+finish_item(apb_transaction_h);
+// Read back the same address after the write completes.
+start_item(apb_transaction_h);
+apb_transaction_h.pwrite = 0;
+apb_transaction_h.pwdata = 0;
 finish_item(apb_transaction_h);
 end
 else begin
 start_item(apb_transaction_h);
 $display($time,"Randomizing with error");
-apb_transaction_h.randomize()with {apb_transaction_h.paddr==32'hffff_ffff;};
+if (!apb_transaction_h.randomize() with {paddr == 32'hffff_ffff;})
+  `uvm_fatal("SEQ", "Error randomization failed")
 apb_transaction_h.display("SEQUENCE");
 finish_item(apb_transaction_h);
 end
