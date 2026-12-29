@@ -1,0 +1,8 @@
+work/
+transcript
+*.wlf
+*.ucdb
+*.vcd
+*.vcd.gz
+*.log
+__pycache__/

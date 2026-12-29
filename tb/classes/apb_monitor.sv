@@ -1,3 +1,4 @@
+`ifndef apb_monitor
 `define apb_monitor
 
 // Define monitor clocking block

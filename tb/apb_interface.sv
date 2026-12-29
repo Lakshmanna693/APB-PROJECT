@@ -116,3 +116,6 @@ disable iff(!presetn)
 (psel && !pready) |=> $stable(pwdata);
 endproperty
 a3:assert property(p3);
+
+endinterface
+`endif

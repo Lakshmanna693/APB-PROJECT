@@ -1,3 +1,4 @@
+`ifndef apb_read_test
 `define apb_read_test
 
 

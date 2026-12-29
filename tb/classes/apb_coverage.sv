@@ -1,3 +1,5 @@
+`ifndef apb_coverage
+`define apb_coverage
 class apb_coverage extends uvm_subscriber#(apb_transaction);
 
 // Factory registration
@@ -44,3 +46,6 @@ function void write(apb_transaction t);
 apb_transaction_h= t;
 cg.sample();
 endfunction
+
+endclass
+`endif
